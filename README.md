@@ -5,7 +5,13 @@
 A sound panel for the Omarchy bar: volume, outputs, and a per-app mixer that also lets you choose which microphone each
 app records from.
 
-![The Cornerstone Audio panel: output and input, and the microphone chosen for each app](assets/panel.png)
+## Screenshots
+
+<img src="assets/screenshots/panel.png" alt="The Cornerstone Audio panel with output, input and the microphone chosen for each app" width="380">
+
+Output, input and the per-app microphone picker.
+
+Taken on the author's Omarchy desktop with real data.
 
 ## What it does
 
