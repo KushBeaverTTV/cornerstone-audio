@@ -1,34 +1,98 @@
 # Cornerstone Audio
 
-The sound icon in the Omarchy bar, and the panel it opens.
+![Cornerstone Audio](assets/banner.png)
 
-- **Bar icon**: click to open the panel, right-click to mute (or unmute) output and microphone together, scroll to
-  change the volume. Super+Ctrl+A opens the panel from the keyboard.
-- **Output and input**: volume sliders (right-click a slider to mute that channel), a live level meter for the mic,
-  and the list of devices; click one to make it the default.
-- **Apps**: every app playing sound, with its own volume (up to 150%) and the output it plays on. Click that line to
-  send the app to a different output; PipeWire remembers the choice for next time.
-- **Microphone by app**: every app that records, or has recorded before, with the mic it records from. Choose a mic
-  for an app any time, even while it is closed; the choice is applied the moment it starts listening. Apps that are
-  listening now or have a chosen mic are listed first; the rest fold behind "Show more". "Follow default input" also
-  makes PipeWire forget the mic it remembered for that app, so the app really does follow the default next time.
+A sound panel for the Omarchy bar: volume, outputs, and a per-app mixer that also lets you choose which microphone each
+app records from.
 
-The top of the panel shows where sound is going and which mic is in use, with one switch to mute both.
+<!-- Screenshot pending: assets/panel.png (the open panel, from a live desktop). Add it here once it exists. -->
+
+## What it does
+
+- **Bar icon.** Click to open the panel. Right-click mutes or unmutes output and microphone together. Scroll changes the
+  volume.
+- **Output and input.** Volume sliders (right-click a slider to mute that channel), a live level meter for the
+  microphone, and the list of devices. Click a device to make it the default.
+- **Apps playing sound.** Each app has its own volume (up to 150%, the limit PipeWire allows) and shows the output it
+  plays on. Click that line to send the app to another output. PipeWire remembers the choice.
+- **Microphone by app.** Every app that records, or has recorded before, shows the microphone it uses. You can choose
+  one at any time, even while the app is closed, and the choice applies as soon as the app starts listening. Apps that
+  are listening now or have a chosen microphone are listed first. The rest sit behind a "Show more" button.
+  "Follow default input" makes PipeWire forget the microphone it remembered for that app.
+
+The top of the panel shows where sound is going and which microphone is in use, with one switch that mutes both.
 
 ## Keyboard
 
-Up / Down (or j / k) move through the panel, one stop at a time. The first press only shows where you are.
+Up and Down (or j and k) move through the panel one stop at a time. The first press only shows where you are.
 
 | Key | On a slider | On a device | On an app | On a microphone line |
 | --- | --- | --- | --- | --- |
 | Left / Right (h / l) | volume down / up | | volume down / up | close / open its list |
-| Enter or Space | mute | make default | open its list of outputs | open its list of mics |
-| m | mute | mute that channel | mute the app | mute the mic |
+| Enter or Space | mute | make default | open its list of outputs | open its list of microphones |
+| m | mute | mute that channel | mute the app | mute the microphone |
 | o | | | send to the next output | |
 | x or Delete | | | | follow the default input |
 
-On the switch at the top, Enter, Space or m mutes output and mic together. Inside an open list, Enter picks and Left
-goes back. Esc closes the panel, Tab moves to the next bar panel.
+On the switch at the top, Enter, Space or m mutes output and microphone together. Inside an open list, Enter picks an
+item and Left goes back. Tab moves to the next bar panel.
+
+## Requirements
+
+- Omarchy with PipeWire, the normal setup.
+- These commands: `jq`, `pactl`, `wpctl` and `pw-metadata`. On Arch they come from the packages `jq`, `libpulse`,
+  `wireplumber` and `pipewire`.
+
+To check, run this from the plugin folder:
+
+```
+bin/audio-route check
+```
+
+It prints each tool as `ok` or `missing`, with its package, and exits with 1 if any are missing.
+
+## Install
+
+```
+git clone https://github.com/KushBeaverTTV/cornerstone-audio ~/.config/omarchy/plugins/cornerstone.audio
+```
+
+The shell loads the folder and reloads it when a file changes. Then put it on the bar in
+`~/.config/omarchy/shell.json`, in the place where Omarchy's own audio entry sits:
+
+```json
+{ "id": "cornerstone.audio" }
+```
+
+Remove the `omarchy.audio` entry in the same list, or you will get two audio icons.
+
+Cornerstone Audio does not take over the built-in audio panel. Omarchy's Super+Ctrl+A binding still opens
+`omarchy.audio`, and so does anything else that calls it by name. To open this panel from a key, summon it by its
+own id: `omarchy-shell shell summon cornerstone.audio`.
+
+To go back, put `omarchy.audio` where `cornerstone.audio` was.
+
+## Configure
+
+There is no settings screen. Two files hold the choices, and both can be moved with environment variables:
+
+| What | Default | Variable |
+| --- | --- | --- |
+| Microphone choice for each app | `~/.config/omarchy/audio-mic-pins.json` | `CORNERSTONE_AUDIO_PINS` |
+| Apps let go to the default mic | `~/.local/state/cornerstone-audio/released-mics` | `CORNERSTONE_AUDIO_RELEASED` |
+
+The pins file holds one entry per app, `{"<app name>": "<PipeWire source name>"}`. Cornerstone Dictation, a separate
+project, reads its own entry (`"Cornerstone"`) from that file, so it records from the microphone chosen for it here. If
+you do not use Cornerstone Dictation, the entry does nothing.
+
+## Troubleshooting
+
+- **The panel is empty or the icon does nothing.** Run `bin/audio-route check`. A missing tool is the usual cause.
+- **Nothing appears under Microphone by app.** Apps show up once they have recorded at least once. Start the app and
+  try recording, then reopen the panel.
+- **A chosen microphone is not used.** The choice waits for the microphone to be present. If it is unplugged, the app
+  stays on where it is.
+- **Helper commands.** `bin/audio-route help` lists them: `play`, `mics`, `pin`, `unpin`, `enforce`, `check`.
 
 ## Files
 
@@ -39,25 +103,25 @@ goes back. Esc closes the panel, Tab moves to the next bar panel.
 | `MicChoices.qml` | The saved microphone choices, kept by the helper below. |
 | `Audio.js` | Naming, sorting and glyph rules, with no Qt in it. |
 | `Nav.js` | The order of cursor stops and how the cursor moves between them. |
-| `ui/` | The pieces the panel is drawn from (rows, sliders, the pick lists). |
-| `bin/audio-route` | Moves an app to another output, and keeps the microphone choices. |
-| `tests/` | `node tests/run.js` checks `Audio.js` and `Nav.js`; `tests/audio-route.sh` checks the helper on a scratch file. |
+| `ui/` | The pieces the panel is drawn from: rows, sliders, pick lists. |
+| `bin/audio-route` | Moves an app to another output and keeps the microphone choices. |
+| `tests/` | `node tests/run.js` checks `Audio.js` and `Nav.js`. `bash tests/audio-route.sh` checks the helper against a scratch file. |
 
-Microphone choices are kept in `~/.config/omarchy/audio-mic-pins.json`, one entry per app:
-`{"<app name>": "<PipeWire source name>"}`. Cornerstone dictation reads its own entry (`"Cornerstone"`) from there,
-so it records from whichever mic is chosen for it in this panel.
+## Where this came from and why
 
-## Install
+This started from Omarchy's built-in audio panel (Omarchy by David Heinemeier Hansson, MIT; see `LICENSE`). The built-in
+panel already has volume, output and input switching, and a per-app volume mixer. It does not route an app to another
+output, and it does not choose a microphone for each app. This project adds those two things, so the rewrite was
+needed. Its data layer, cursor, naming rules, helpers and layout are written separately.
 
-The folder goes in `~/.config/omarchy/plugins/cornerstone.audio`; the shell loads it on its own and reloads it when
-a file changes. The manifest marks it as taking the place of Omarchy's built-in audio panel (`omarchy.audio`), which
-is what makes Super+Ctrl+A and other calls for the audio panel open this one. To go back to the built-in panel,
-change `cornerstone.audio` to `omarchy.audio` in `~/.config/omarchy/shell.json`.
+## Not finished
 
-Needs `jq`, `pactl`, `wpctl` and `pw-metadata` (all part of a normal Omarchy install).
+- The panel is QML that runs inside Omarchy's shell. The tests here cover the JavaScript (`Audio.js`, `Nav.js`) and the
+  helper script. They do not start the shell or check the panel on screen.
+- The helper is checked against a scratch file, not against a live PipeWire session in every case.
+- Tested on the author's desktop only. Other sound hardware has not been tried.
 
-## Credits
+## Licence
 
-Omarchy's built-in audio panel (MIT, see `LICENSE`) was the starting point and remains the reference for how the
-shell's panels behave. This version is written separately: its own data layer, cursor, naming rules, helpers and
-layout, plus per-app outputs and microphone choices, which the built-in panel does not have.
+MIT. See `LICENSE`. It carries two copyright lines: David Heinemeier Hansson (Omarchy's audio panel) and Kush Beaver
+Productionz (this version).
