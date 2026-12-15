@@ -2,7 +2,7 @@ import QtQuick
 import qs.Commons
 import "../Audio.js" as Audio
 
-// The line under an app saying where it goes ("moto buds+", "Default input").
+// The line under an app saying where it goes ("Example Buds", "Default input").
 // Clicking it opens or closes the list of other places.
 Item {
   id: line

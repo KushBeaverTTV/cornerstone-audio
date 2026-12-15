@@ -40,4 +40,16 @@ check "an app is listed once however often it is let go" "$(grep -c . "$CORNERST
 
 "$route" play 999999 nowhere 2>/dev/null; check "play on a missing stream fails quietly" "$?" "3"
 "$route" bogus 2>/dev/null; check "unknown command exits 2" "$?" "2"
+
+# check: every needed tool present passes; with none on the PATH, all four are reported missing.
+stubs=$work/stubs; mkdir -p "$stubs"
+for t in jq pactl wpctl pw-metadata; do printf '#!/bin/sh\n' >"$stubs/$t"; chmod +x "$stubs/$t"; done
+PATH=$stubs /bin/bash "$route" check >/dev/null; check "check passes with every tool present" "$?" "0"
+none=$(PATH=/nonexistent /bin/bash "$route" check 2>/dev/null); rc=$?
+check "check fails when tools are missing" "$rc" "1"
+check "check names each missing tool" "$(grep -c '^missing ' <<<"$none")" "4"
+check "check gives the Arch package" "$(grep -c 'Arch package: libpulse' <<<"$none")" "1"
+
+check "help lists the commands" "$("$route" help | grep -c 'audio-route ')" "7"
+check "help exits 0" "$("$route" help >/dev/null; echo $?)" "0"
 exit $fail

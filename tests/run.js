@@ -1,6 +1,6 @@
 // node tests/run.js: checks Audio.js and Nav.js, the parts of the panel that do
 // not need a running shell. Node shapes mirror what pw-dump shows on a real
-// desktop (Corsair HS80, Elgato Wave 3, moto buds+, HDMI monitor, Spotify).
+// desktop (a USB headset, a USB mic, Bluetooth earbuds, an HDMI monitor, Spotify).
 const assert = require("assert")
 const Audio = require("../Audio.js")
 const Nav = require("../Nav.js")
@@ -12,17 +12,17 @@ function test(name, fn) {
 }
 
 const node = (o) => Object.assign({ ready: true, properties: {} }, o)
-const hs80 = node({ id: 58, name: "alsa_output.usb-Corsair_Corsair_HS80_RGB_USB_Gaming_Headset-00.analog-stereo",
-  isSink: true, audio: {}, description: "Corsair HS80 RGB USB Gaming Headset Analog Stereo",
-  properties: { "node.nick": "Corsair HS80 RGB USB Gaming Hea", "device.form-factor": "headset", "device.icon-name": "audio-card-analog",
+const hs80 = node({ id: 58, name: "alsa_output.usb-Example_Example_Gaming_Headset_USB-00.analog-stereo",
+  isSink: true, audio: {}, description: "Example Gaming Headset Analog Stereo",
+  properties: { "node.nick": "Example Gaming Hea", "device.form-factor": "headset", "device.icon-name": "audio-card-analog",
     "device.profile.description": "Analog Stereo" } })
-const wave = node({ id: 46, name: "alsa_output.usb-Elgato_Systems_Elgato_Wave_3-00.analog-stereo", isSink: true, audio: {},
-  description: "Elgato Wave 3 Analog Stereo", properties: { "node.nick": "Elgato Wave 3" } })
-const waveMic = node({ id: 45, name: "alsa_input.usb-Elgato_Systems_Elgato_Wave_3-00.mono-fallback", audio: {},
-  description: "Elgato Wave 3 Mono", properties: { "node.nick": "Elgato Wave 3" } })
-const buds = node({ id: 117, name: "bluez_output.54_2F_04_11_D5_E8.1", isSink: true, audio: {}, description: "moto buds+" })
+const wave = node({ id: 46, name: "alsa_output.usb-Example_Systems_Example_Mic-00.analog-stereo", isSink: true, audio: {},
+  description: "Example Mic Analog Stereo", properties: { "node.nick": "Example Mic" } })
+const waveMic = node({ id: 45, name: "alsa_input.usb-Example_Systems_Example_Mic-00.mono-fallback", audio: {},
+  description: "Example Mic Mono", properties: { "node.nick": "Example Mic" } })
+const buds = node({ id: 117, name: "bluez_output.54_2F_04_11_D5_E8.1", isSink: true, audio: {}, description: "Example Buds" })
 const hdmi = node({ id: 34, name: "alsa_output.pci-0000_0c_00.1.hdmi-stereo", isSink: true, audio: {},
-  description: "Navi 31 HDMI/DP Audio Digital Stereo (HDMI) [KG251Q Z]", properties: { "node.nick": "KG251Q Z" } })
+  description: "Navi 31 HDMI/DP Audio Digital Stereo (HDMI) [Example Monitor]", properties: { "node.nick": "Example Monitor" } })
 const onboard = node({ id: 44, name: "alsa_output.pci-0000_0e_00.4.analog-stereo", isSink: true, audio: {},
   description: "Starship/Matisse HD Audio Controller Analog Stereo", properties: { "node.nick": "ALC1220 Analog" } })
 const spotifyStream = node({ id: 98, name: "spotify", isStream: true, isSink: true, audio: {},
@@ -32,7 +32,7 @@ const chromeAnon = node({ id: 120, name: "Chromium", isStream: true, isSink: tru
 const player = (identity, playing, extra) => Object.assign({ identity, isPlaying: playing, canPlay: true, dbusName: "org.mpris.MediaPlayer2." + identity }, extra || {})
 
 test("a cut ALSA nickname gives way to the full description", () => {
-  assert.strictEqual(Audio.deviceName(hs80), "Corsair HS80 RGB USB Gaming Headset")
+  assert.strictEqual(Audio.deviceName(hs80), "Example Gaming Headset")
 })
 test("a laptop profile name beats the card description", () => {
   assert.strictEqual(Audio.deviceName(node({ id: 3, name: "alsa_output.pci.HiFi__Speaker__sink",
@@ -40,12 +40,12 @@ test("a laptop profile name beats the card description", () => {
     properties: { "device.profile.description": "Speaker" } })), "Speaker")
 })
 test("a whole nickname is kept", () => {
-  assert.strictEqual(Audio.deviceName(wave), "Elgato Wave 3")
-  assert.strictEqual(Audio.deviceName(waveMic), "Elgato Wave 3")
-  assert.strictEqual(Audio.deviceName(hdmi), "KG251Q Z")
+  assert.strictEqual(Audio.deviceName(wave), "Example Mic")
+  assert.strictEqual(Audio.deviceName(waveMic), "Example Mic")
+  assert.strictEqual(Audio.deviceName(hdmi), "Example Monitor")
 })
 test("profile words come off a description", () => {
-  assert.strictEqual(Audio.tidyDeviceName("Elgato Wave 3 Mono"), "Elgato Wave 3")
+  assert.strictEqual(Audio.tidyDeviceName("Example Mic Mono"), "Example Mic")
   assert.strictEqual(Audio.tidyDeviceName("Navi 31 HDMI/DP Audio Digital Stereo (HDMI)"), "Navi 31 HDMI/DP Audio")
   assert.strictEqual(Audio.tidyDeviceName("Built-in Audio Analog Stereo"), "Built-in Audio")
   assert.strictEqual(Audio.tidyDeviceName("Built-in Audio Headphones"), "Headphones")

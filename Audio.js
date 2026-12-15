@@ -129,7 +129,7 @@ function tidyDeviceName(text) {
   return short || bare
 }
 
-// ALSA cuts a nickname at 31 characters ("Corsair HS80 RGB USB Gaming Hea");
+// ALSA cuts a nickname at 31 characters (a long USB headset name is cut short);
 // the description then has it whole.
 function nicknameIsCut(nick, description) {
   return nick !== "" && description.length > nick.length
