@@ -6,6 +6,8 @@
 #   audio-route pin <app> <input node name>                always feed <app> from that microphone
 #   audio-route unpin <app>                                <app> follows the default input again
 #   audio-route enforce                                    put every recording app on its chosen mic
+#   audio-route check                                      say which needed tools are missing (exit 1 if any)
+#   audio-route help                                       this list
 #
 # Microphone choices live in ~/.config/omarchy/audio-mic-pins.json as
 # {"<application.name>": "<source node name>"}. Cornerstone dictation reads its
@@ -28,6 +30,9 @@ RELEASED=${CORNERSTONE_AUDIO_RELEASED:-${XDG_STATE_HOME:-$HOME/.local/state}/cor
 NOT_APPS='peak|monitor|meter|quickshell|omarchy-|pavucontrol|^pw-record$|^pw-cat$|^parec$|^arecord$|^cs-captest$|^Test Recorder$|^upc\.exe$|^UplayWebCore\.exe$'
 
 die() { echo "audio-route: $*" >&2; exit 2; }
+
+# The command list, taken from the header comment above.
+usage() { sed -n '3,10s/^# \{0,1\}//p' "$0"; }
 
 read_pins() {
   [[ -s $PINS ]] && jq -c 'if type == "object" then . else {} end' "$PINS" 2>/dev/null || echo '{}'
@@ -159,8 +164,23 @@ case "${1:-}" in
         pactl move-source-output "$serial" "$source"
       done
     ;;
+  check)
+    # Each tool, with the Arch package that provides it (Omarchy's base system).
+    missing=0
+    for tool in jq:jq pactl:libpulse wpctl:wireplumber pw-metadata:pipewire; do
+      cmd=${tool%%:*}; pkg=${tool#*:}
+      if command -v "$cmd" >/dev/null 2>&1; then
+        echo "ok       $cmd"
+      else
+        echo "missing  $cmd (Arch package: $pkg)"; missing=1
+      fi
+    done
+    exit $missing
+    ;;
+  help|-h|--help)
+    usage; exit 0
+    ;;
   *)
-    sed -n '3,8s/^# \{0,1\}//p' "$0" >&2
-    exit 2
+    usage >&2; exit 2
     ;;
 esac
